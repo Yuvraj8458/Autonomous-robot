@@ -1,117 +1,113 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ESP32 Robot Control</title>
-
+<title>ESP32 Robot Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-body {
-    font-family: 'Poppins', sans-serif;
-    background: #0f172a;
-    color: white;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
+body{
+  font-family:Arial;
+  background:#0f172a;
+  color:white;
 }
-
-.container {
-    background: #111827;
-    padding: 25px;
-    border-radius: 15px;
-    width: 380px;
-    text-align: center;
-    box-shadow: 0px 0px 15px #22c55e;
+.container{
+  max-width:900px;
+  margin:auto;
+  text-align:center;
 }
-
-h2 {
-    color: #22c55e;
+.card{
+  background:#111827;
+  padding:20px;
+  border-radius:12px;
+  margin:10px;
 }
-
-.status-box {
-    background: #1f2937;
-    padding: 10px;
-    border-radius: 8px;
-    margin-bottom: 10px;
+.btn{
+  padding:10px 18px;
+  border:none;
+  border-radius:8px;
+  font-size:16px;
+  cursor:pointer;
 }
-
-.status {
-    font-weight: bold;
-    color: #facc15;
+.start{background:#22c55e;color:black;}
+.stop{background:#ef4444;color:white;}
+.emer{background:#f97316;color:black;}
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
 }
-
-.color {
-    font-weight: bold;
-    color: #38bdf8;
-}
-
-.btn {
-    padding: 10px 20px;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
-    cursor: pointer;
-    margin: 5px;
-}
-
-.start {
-    background: #22c55e;
-    color: black;
-}
-
-.stop {
-    background: #ef4444;
-    color: white;
-}
-
-.footer {
-    margin-top: 10px;
-    font-size: 12px;
-    color: #94a3b8;
-}
+.status-box span{font-weight:bold;}
 </style>
 </head>
 
 <body>
-
 <div class="container">
-    <h2>🤖 ESP32 Robot Dashboard</h2>
+<h2>🤖 ESP32 Robot Dashboard</h2>
 
-    <div class="status-box">
-        <p>Robot Status: <span id="status" class="status">STOPPED</span></p>
-        <p>Detected Color: <span id="color" class="color">NONE</span></p>
-    </div>
+<div class="grid">
+<div class="card status-box">
+<p>Robot Status: <span id="status">STOPPED</span></p>
+<p>Detected Color: <span id="color">NONE</span></p>
+<p>Battery: <span id="battery">0</span>%</p>
+<p>Motor State: <span id="motor">STOPPED</span></p>
+</div>
 
-    <button class="btn start" onclick="sendCommand('start')">START</button>
-    <button class="btn stop" onclick="sendCommand('stop')">STOP</button>
+<div class="card">
+<canvas id="rgbChart"></canvas>
+</div>
+</div>
 
-    <div class="footer">
-        Connected to ESP32 Robot
-    </div>
+<br>
+<button class="btn start" onclick="send('start')">START</button>
+<button class="btn stop" onclick="send('stop')">STOP</button>
+<button class="btn emer" onclick="send('emergency')">EMERGENCY STOP</button>
+
 </div>
 
 <script>
-const ESP32_IP = "http://192.168.1.10"; // <-- REPLACE THIS
+const ESP32_IP = "http://YOUR_ESP32_IP"; // <-- CHANGE THIS
 
-function sendCommand(cmd) {
-    fetch(ESP32_IP + "/" + cmd)
-    .then(response => response.text())
-    .then(data => console.log(data))
-    .catch(err => console.error(err));
+function send(cmd){
+  fetch(ESP32_IP + "/" + cmd);
 }
 
-// Fetch live status every 1 second
-setInterval(() => {
-    fetch(ESP32_IP + "/status")
-    .then(res => res.json())
-    .then(data => {
-        document.getElementById("status").innerText = data.status;
-        document.getElementById("color").innerText = data.color;
-    })
-    .catch(err => console.error(err));
-}, 1000);
-</script>
+const ctx = document.getElementById('rgbChart').getContext('2d');
+const chart = new Chart(ctx,{
+  type:'line',
+  data:{
+    labels:[],
+    datasets:[
+      {label:'R',borderColor:'red',data:[]},
+      {label:'G',borderColor:'green',data:[]},
+      {label:'B',borderColor:'blue',data:[]}
+    ]
+  },
+  options:{responsive:true}
+});
 
+function updateUI(){
+  fetch(ESP32_IP + "/status")
+  .then(r=>r.json())
+  .then(d=>{
+    document.getElementById("status").innerText = d.status;
+    document.getElementById("color").innerText = d.color;
+    document.getElementById("battery").innerText = d.battery;
+    document.getElementById("motor").innerText = d.motor;
+
+    const t = new Date().toLocaleTimeString();
+    chart.data.labels.push(t);
+    chart.data.datasets[0].data.push(d.r);
+    chart.data.datasets[1].data.push(d.g);
+    chart.data.datasets[2].data.push(d.b);
+
+    if(chart.data.labels.length > 20){
+      chart.data.labels.shift();
+      chart.data.datasets.forEach(ds=>ds.data.shift());
+    }
+    chart.update();
+  });
+}
+
+setInterval(updateUI, 1000);
+</script>
 </body>
 </html>
