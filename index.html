@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESP32 Robot Control</title>
+
+<style>
+body {
+    font-family: 'Poppins', sans-serif;
+    background: #0f172a;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.container {
+    background: #111827;
+    padding: 25px;
+    border-radius: 15px;
+    width: 380px;
+    text-align: center;
+    box-shadow: 0px 0px 15px #22c55e;
+}
+
+h2 {
+    color: #22c55e;
+}
+
+.status-box {
+    background: #1f2937;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.status {
+    font-weight: bold;
+    color: #facc15;
+}
+
+.color {
+    font-weight: bold;
+    color: #38bdf8;
+}
+
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+.start {
+    background: #22c55e;
+    color: black;
+}
+
+.stop {
+    background: #ef4444;
+    color: white;
+}
+
+.footer {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🤖 ESP32 Robot Dashboard</h2>
+
+    <div class="status-box">
+        <p>Robot Status: <span id="status" class="status">STOPPED</span></p>
+        <p>Detected Color: <span id="color" class="color">NONE</span></p>
+    </div>
+
+    <button class="btn start" onclick="sendCommand('start')">START</button>
+    <button class="btn stop" onclick="sendCommand('stop')">STOP</button>
+
+    <div class="footer">
+        Connected to ESP32 Robot
+    </div>
+</div>
+
+<script>
+const ESP32_IP = "http://192.168.1.10"; // <-- REPLACE THIS
+
+function sendCommand(cmd) {
+    fetch(ESP32_IP + "/" + cmd)
+    .then(response => response.text())
+    .then(data => console.log(data))
+    .catch(err => console.error(err));
+}
+
+// Fetch live status every 1 second
+setInterval(() => {
+    fetch(ESP32_IP + "/status")
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("status").innerText = data.status;
+        document.getElementById("color").innerText = data.color;
+    })
+    .catch(err => console.error(err));
+}, 1000);
+</script>
+
+</body>
+</html>
